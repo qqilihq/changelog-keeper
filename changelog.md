@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `verify` takes the version as an argument, `verify 1.2.0`, like `extract`, instead of with `--version`
 - `--version` prints the version of changelog-keeper
+- The package includes `changelog.md`
 
 ### Fixed
 
