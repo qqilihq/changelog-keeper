@@ -23,7 +23,6 @@ export default defineConfig(
       n: { convertPath: [{ include: ['lib/**/*.ts'], replace: ['^lib/(.+)\\.ts$', 'dist/$1.js'] }] },
     },
     rules: {
-      semi: ['error', 'always'],
       'n/prefer-node-protocol': 'error',
       '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: true }],
     },
