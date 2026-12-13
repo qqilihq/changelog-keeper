@@ -54,11 +54,48 @@ describe('verify', () => {
     assert.deepEqual(problems(commented, '1.1.0'), []);
   });
 
+  /** `<!-->` and `<!--->` are whole comments in CommonMark and in HTML, so
+   * in `<!--> TBD -->`, GitHub shows ` TBD -->`. */
+  it('knows the shortest HTML comments', () => {
+    for (const comment of ['<!-->', '<!--->']) {
+      const commented = promoted.replace('## Unreleased\n', `## Unreleased\n\n${comment}\n`);
+      assert.deepEqual(problems(commented, '1.1.0'), [], comment);
+      const pending = promoted.replace('## Unreleased\n', `## Unreleased\n\n${comment} TBD -->\n`);
+      assert.equal(problems(pending, '1.1.0').length, 1, comment);
+    }
+  });
+
   it('reports text next to an HTML comment under Unreleased', () => {
     const pending = promoted.replace('## Unreleased\n', '## Unreleased\n\n<!-- add entries here --> TBD\n');
     assert.deepEqual(problems(pending, '1.1.0'), [
       [3, `\`## Unreleased\` still has entries. Move them under the release being made:\n\n  ## 1.1.0 - ${today}`],
     ]);
+  });
+
+  /** It hides everything after it, the release's heading included. */
+  it('counts a comment under Unreleased that is never closed as entries', () => {
+    const unclosed = promoted.replace('## Unreleased\n', '## Unreleased\n\n<!-- add entries here\n');
+    const reported = verify(unclosed, { version: '1.1.0' }).map(({ line, rule, message }) => [
+      line,
+      rule,
+      message.split('\n')[0],
+    ]);
+    assert.deepEqual(reported, [
+      [3, 'release', '`## Unreleased` still has entries. Move them under the release being made:'],
+      [3, 'release', 'There is no section for 1.1.0. Add one:'],
+      [
+        5,
+        'html-comment',
+        'This HTML comment is never closed with `-->`, so it hides everything after it, as GitHub shows the file.',
+      ],
+    ]);
+  });
+
+  it('takes linear time on a comment that is never closed', () => {
+    const unclosed = promoted.replace('## Unreleased\n', `## Unreleased\n\n${'<!-- '.repeat(100_000)}\n`);
+    const start = performance.now();
+    verify(unclosed, { version: '1.1.0' });
+    assert.ok(performance.now() - start < 1_000, `took ${Math.round(performance.now() - start)} ms`);
   });
 
   it('reports a missing section, with the heading to write', () => {

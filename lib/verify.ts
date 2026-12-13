@@ -63,9 +63,29 @@ function missingEntriesHint(release: Release, options: ParseOptions): string {
  * `<!-- add entries here -->` left under Unreleased, which GitHub does not show. */
 function hasContent(markdown: string): boolean {
   return blocks(markdown).some(
-    ({ token }) =>
-      token.type !== 'space' && !(token.type === 'html' && token.raw.replace(/<!--[\s\S]*?-->/g, '').trim() === ''),
+    ({ token }) => token.type !== 'space' && !(token.type === 'html' && onlyComments(token.raw)),
   );
+}
+
+/** Scans forward only: a regular expression would search the rest of the text
+ * for `-->` again from every `<!--` of a comment that is never closed. */
+function onlyComments(html: string): boolean {
+  let position = 0;
+  for (;;) {
+    const start = html.indexOf('<!--', position);
+    if (html.slice(position, start === -1 ? undefined : start).trim() !== '') {
+      return false;
+    }
+    if (start === -1) {
+      return true;
+    }
+    // from the second `-`: `<!-->` and `<!--->` are whole, empty comments
+    const end = html.indexOf('-->', start + 2);
+    if (end === -1) {
+      return false;
+    }
+    position = end + 3;
+  }
 }
 
 /** The local date as `YYYY-MM-DD`, without locale data, which Node builds with
