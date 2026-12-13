@@ -191,7 +191,9 @@ function parseLink(url: string): ParsedLink | undefined {
 }
 
 /** `git+https://host/owner/repo.git`, `git@host:owner/repo.git` and npm's
- * `owner/repo` shorthand all become `https://host/owner/repo`. */
+ * `owner/repo` shorthand all become `https://host/owner/repo`. A user name, as
+ * in Bitbucket's `https://user@bitbucket.org/owner/repo.git`, is dropped: the
+ * links on the web have none. */
 export function normalizeRepository(repository: string): string {
   let url = repository.trim();
   const shorthand = /^(?:(github|gitlab|bitbucket):)?([\w.-]+\/[\w.-]+)$/.exec(url);
@@ -204,6 +206,7 @@ export function normalizeRepository(repository: string): string {
     .replace(/^git\+/, '')
     .replace(/^git@([^:]+):/, 'https://$1/')
     .replace(/^(?:ssh|git):\/\/(?:[^@/]+@)?/, 'https://')
+    .replace(/^(https?:\/\/)[^@/]+@/, '$1')
     .replace(/\.git$/, '')
     .replace(/\/+$/, '');
   return url;

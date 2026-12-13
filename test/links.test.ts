@@ -84,6 +84,16 @@ describe('link references', () => {
     );
   });
 
+  it('accept a repository that only speaks HTTP', () => {
+    const gitea = 'http://gitea.internal/owner/repo';
+    const links = validLinks.map((link) => link.replace(repo, gitea));
+    assert.deepEqual(problems(changelog(links), `${gitea}.git`), []);
+  });
+
+  it('are checked against package.json without the user name in its repository URL', () => {
+    assert.deepEqual(problems(changelog(validLinks), 'https://someone@github.com/owner/repo.git'), []);
+  });
+
   it('report links into another repository than package.json names', () => {
     assert.equal(problems(changelog(validLinks), 'https://github.com/someone/else').length, 3);
   });
@@ -132,6 +142,11 @@ describe('link references', () => {
       assert.match(problem?.[2] ?? '', /should read:\n\n {2}\[unreleased\]: https:\/\/github\.com\/owner\/repo\//);
     });
 
+    /** Bitbucket's and Azure DevOps' HTTPS clone URLs carry a user name. */
+    it('accept any URL with a repository on such a host, whatever its user name', () => {
+      assert.deepEqual(problems(changelog(links), 'git+https://gitlab-user@bitbucket.org/owner/repo.git'), []);
+    });
+
     it('are checked against a GitLab repository package.json names, in its URL scheme', () => {
       const [problem] = problems(changelog(links), 'git@gitlab.example.com:group/project.git');
       assert.match(
@@ -156,5 +171,9 @@ describe('normalizeRepository', () => {
       assert.equal(normalizeRepository(form), repo, form);
     }
     assert.equal(normalizeRepository('gitlab:group/project'), 'https://gitlab.com/group/project');
+    assert.equal(normalizeRepository('git+https://someone@github.com/owner/repo.git'), repo);
+    assert.equal(normalizeRepository('https://user@bitbucket.org/owner/repo.git'), 'https://bitbucket.org/owner/repo');
+    // a server that only speaks HTTP, e.g. a Gitea on the local network, keeps it
+    assert.equal(normalizeRepository('http://user@gitea.internal/owner/repo.git'), 'http://gitea.internal/owner/repo');
   });
 });
