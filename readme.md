@@ -37,13 +37,14 @@ changelogs from untrusted pull requests, give the job a timeout.
 {
   "scripts": {
     "preversion": "changelog-keeper lint",
-    "version": "changelog-keeper verify || (git checkout -- package.json && exit 1)"
+    "version": "changelog-keeper verify || (git checkout -- \"package*.json\" && exit 1)"
   }
 }
 ```
 
 `version` runs after the version in `package.json` has been bumped, which is the only point at which it is known.
-pnpm does not undo the bump when the script fails, hence the `git checkout`.
+Neither npm nor pnpm undoes the bump when the script fails, hence the `git checkout`. npm bumps `package-lock.json`
+too, which the quoted pattern restores along with `package.json`.
 
 ### Release notes
 
@@ -75,7 +76,8 @@ The link definitions the section uses are appended, so its links work on their o
 Link references are optional. A file that uses them uses them for every release except possibly the oldest, as in
 Keep a Changelog's own example. Brackets without a definition render as literal brackets. The repository is taken from
 `package.json` or `--repository`; without either, the links only have to agree with each other. GitHub and GitLab
-URLs are both understood.
+URLs are both understood, as are those of hosts that write them the same way, such as Gitea. Links on other hosts, such
+as Bitbucket, are only checked for being there.
 
 Keep a Changelog names six section types and leaves open whether there may be others. To accept a different set, list
 all of them with `--section-types`, comma-separated, or with `sectionTypes` in the library: add one, e.g. `Info`, leave

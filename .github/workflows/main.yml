@@ -1,6 +1,11 @@
 name: CI
 
-on: [push]
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -25,3 +30,63 @@ jobs:
           pnpm run lint
           pnpm test
           pnpm run build
+
+      # the tests run the TypeScript sources, which need Node.js 22.18, and
+      # pnpm needs 22.13; the build is what users get, so run it on the oldest
+      # Node.js `engines` allows
+      - name: Setup the oldest Node.js in engines
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+          # the cache is set up above; setting it up here would run pnpm,
+          # which does not start on this Node.js
+          package-manager-cache: false
+
+      - name: Run the build on the oldest Node.js
+        run: |
+          node --version
+          node dist/cli.js --version
+          node dist/cli.js lint
+          node dist/cli.js extract 0.1.0-beta.1 > /dev/null
+
+  test:
+    runs-on: ubuntu-latest
+
+    # the release lines with long-term support; drop one when it reaches its
+    # end of life, and add the next when it becomes LTS
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+
+    name: test (Node.js ${{ matrix.node }})
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      # pnpm itself runs on the Node.js in .node-version
+      - name: Setup Node.js for pnpm
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          # the cache is set up above
+          package-manager-cache: false
+
+      # not `pnpm test`: pnpm runs scripts on the Node.js that devEngines
+      # pins, whichever one is installed
+      - name: Test
+        run: |
+          node --version
+          node --test "test/**/*.test.ts"

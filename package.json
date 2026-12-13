@@ -21,7 +21,8 @@
     "access": "public"
   },
   "files": [
-    "dist"
+    "dist",
+    "changelog.md"
   ],
   "bugs": {
     "url": "https://github.com/qqilihq/changelog-keeper/issues"

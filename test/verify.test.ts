@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 import { verify } from '../lib/index.ts';
 
-const today = new Date().toLocaleDateString('sv-SE');
+/** The suggested release date is local, so the clock is set to just after
+ * midnight: in a time zone ahead of UTC, the UTC date is still the day before. */
+const today = '2026-03-04';
 
 const promoted = `# Changelog
 
@@ -26,6 +28,9 @@ function problems(markdown: string, version: string): [number, string][] {
 }
 
 describe('verify', () => {
+  before(() => mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 4, 0, 30) }));
+  after(() => mock.timers.reset());
+
   it('passes a changelog promoted to the version being released', () => {
     assert.deepEqual(problems(promoted, '1.1.0'), []);
   });
@@ -39,6 +44,58 @@ describe('verify', () => {
     assert.deepEqual(problems(pending, '1.1.0'), [
       [3, `\`## Unreleased\` still has entries. Move them under the release being made:\n\n  ## 1.1.0 - ${today}`],
     ]);
+  });
+
+  it('ignores HTML comments under Unreleased', () => {
+    const commented = promoted.replace(
+      '## Unreleased\n',
+      '## Unreleased\n\n<!-- add entries here -->\n\n<!--\n### Fixed\n-->\n',
+    );
+    assert.deepEqual(problems(commented, '1.1.0'), []);
+  });
+
+  /** `<!-->` and `<!--->` are whole comments in CommonMark and in HTML, so
+   * in `<!--> TBD -->`, GitHub shows ` TBD -->`. */
+  it('knows the shortest HTML comments', () => {
+    for (const comment of ['<!-->', '<!--->']) {
+      const commented = promoted.replace('## Unreleased\n', `## Unreleased\n\n${comment}\n`);
+      assert.deepEqual(problems(commented, '1.1.0'), [], comment);
+      const pending = promoted.replace('## Unreleased\n', `## Unreleased\n\n${comment} TBD -->\n`);
+      assert.equal(problems(pending, '1.1.0').length, 1, comment);
+    }
+  });
+
+  it('reports text next to an HTML comment under Unreleased', () => {
+    const pending = promoted.replace('## Unreleased\n', '## Unreleased\n\n<!-- add entries here --> TBD\n');
+    assert.deepEqual(problems(pending, '1.1.0'), [
+      [3, `\`## Unreleased\` still has entries. Move them under the release being made:\n\n  ## 1.1.0 - ${today}`],
+    ]);
+  });
+
+  /** It hides everything after it, the release's heading included. */
+  it('counts a comment under Unreleased that is never closed as entries', () => {
+    const unclosed = promoted.replace('## Unreleased\n', '## Unreleased\n\n<!-- add entries here\n');
+    const reported = verify(unclosed, { version: '1.1.0' }).map(({ line, rule, message }) => [
+      line,
+      rule,
+      message.split('\n')[0],
+    ]);
+    assert.deepEqual(reported, [
+      [3, 'release', '`## Unreleased` still has entries. Move them under the release being made:'],
+      [3, 'release', 'There is no section for 1.1.0. Add one:'],
+      [
+        5,
+        'html-comment',
+        'This HTML comment is never closed with `-->`, so it hides everything after it, as GitHub shows the file.',
+      ],
+    ]);
+  });
+
+  it('takes linear time on a comment that is never closed', () => {
+    const unclosed = promoted.replace('## Unreleased\n', `## Unreleased\n\n${'<!-- '.repeat(100_000)}\n`);
+    const start = performance.now();
+    verify(unclosed, { version: '1.1.0' });
+    assert.ok(performance.now() - start < 1_000, `took ${Math.round(performance.now() - start)} ms`);
   });
 
   it('reports a missing section, with the heading to write', () => {

@@ -29,6 +29,17 @@ function run(args: string[], files: Record<string, string> = {}) {
   return { status, stdout, stderr };
 }
 
+/** Whether `changelog.md` and `CHANGELOG.md` can be two files, as on Linux
+ * but not by default on macOS or Windows. */
+function caseSensitive(): boolean {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'changelog-keeper-'));
+  fs.writeFileSync(path.join(directory, 'a'), '');
+  fs.writeFileSync(path.join(directory, 'A'), '');
+  const count = fs.readdirSync(directory).length;
+  fs.rmSync(directory, { recursive: true });
+  return count === 2;
+}
+
 describe('the CLI', () => {
   describe('lint', () => {
     it('succeeds on a valid changelog, found in any letter case', () => {
@@ -36,6 +47,25 @@ describe('the CLI', () => {
       assert.equal(result.status, 0);
       assert.equal(result.stdout, 'CHANGELOG.md follows Keep a Changelog.\n');
     });
+
+    it(
+      'refuses to choose between changelogs that differ only in letter case',
+      {
+        skip: !caseSensitive() && 'the file system ignores letter case',
+      },
+      () => {
+        const result = run(['lint'], { 'changelog.md': changelog, 'CHANGELOG.md': changelog });
+        assert.equal(result.status, 2);
+        assert.equal(
+          result.stderr,
+          'There are CHANGELOG.md and changelog.md in this directory; name the file with --file.\n',
+        );
+        assert.equal(
+          run(['lint', '--file', 'CHANGELOG.md'], { 'changelog.md': '', 'CHANGELOG.md': changelog }).status,
+          0,
+        );
+      },
+    );
 
     it('lists the problems with file and line, and exits 1', () => {
       const result = run(['lint'], { 'changelog.md': changelog.replace('Added', 'Breaking') });

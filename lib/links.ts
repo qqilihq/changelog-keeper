@@ -107,13 +107,6 @@ export function checkLinks(
       continue;
     }
     if (expected === undefined) {
-      if (style.base === undefined) {
-        report(
-          definition.line,
-          'link',
-          `Cannot tell the repository from \`${definition.url}\`; expected a \`…/compare/A...B\` or \`…/releases/tag/A\` link.`,
-        );
-      }
       continue;
     }
     // the oldest release has nothing in the file to compare against, so a
@@ -170,9 +163,17 @@ function linkStyle(
   }
 
   const first = ordered[0]?.link ?? [...parsed.values()].find((link) => link !== undefined);
+  const base = repository === undefined ? first?.base : normalizeRepository(repository);
+  // Without a link to follow, only GitHub's and GitLab's URLs are known. Other
+  // hosts, such as Bitbucket, name comparisons and tags differently, so their
+  // links are only checked for being there.
+  const host = base === undefined ? undefined : /^[\w+.-]+:\/\/([^/]*)/.exec(base)?.[1];
+  if (first === undefined && !(host !== undefined && /github|gitlab/i.test(host))) {
+    return { base: undefined, gitlab: false, tagPrefix };
+  }
   return {
-    base: repository === undefined ? first?.base : normalizeRepository(repository),
-    gitlab: first?.gitlab ?? (repository !== undefined && /gitlab/i.test(repository)),
+    base,
+    gitlab: first?.gitlab ?? (host !== undefined && /gitlab/i.test(host)),
     tagPrefix,
   };
 }
@@ -190,7 +191,9 @@ function parseLink(url: string): ParsedLink | undefined {
 }
 
 /** `git+https://host/owner/repo.git`, `git@host:owner/repo.git` and npm's
- * `owner/repo` shorthand all become `https://host/owner/repo`. */
+ * `owner/repo` shorthand all become `https://host/owner/repo`. A user name, as
+ * in Bitbucket's `https://user@bitbucket.org/owner/repo.git`, is dropped: the
+ * links on the web have none. */
 export function normalizeRepository(repository: string): string {
   let url = repository.trim();
   const shorthand = /^(?:(github|gitlab|bitbucket):)?([\w.-]+\/[\w.-]+)$/.exec(url);
@@ -203,6 +206,7 @@ export function normalizeRepository(repository: string): string {
     .replace(/^git\+/, '')
     .replace(/^git@([^:]+):/, 'https://$1/')
     .replace(/^(?:ssh|git):\/\/(?:[^@/]+@)?/, 'https://')
+    .replace(/^(https?:\/\/)[^@/]+@/, '$1')
     .replace(/\.git$/, '')
     .replace(/\/+$/, '');
   return url;

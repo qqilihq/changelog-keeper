@@ -1,3 +1,4 @@
+import { blocks } from './blocks.ts';
 import { CHANGE_TYPES, parse, type Diagnostic, type ParseOptions, type Release } from './parse.ts';
 
 export interface VerifyOptions extends ParseOptions {
@@ -18,10 +19,10 @@ export function verify(markdown: string, options: VerifyOptions): Diagnostic[] {
   const report = (line: number, message: string) => problems.push({ line, rule: 'release', message });
 
   const usesLinks = releases.some((release) => release.linked);
-  const heading = `## ${usesLinks ? `[${version}]` : version} - ${new Date().toLocaleDateString('sv-SE')}`;
+  const heading = `## ${usesLinks ? `[${version}]` : version} - ${today()}`;
 
   const unreleased = releases.find((release) => release.unreleased);
-  if (unreleased && unreleased.markdown !== '') {
+  if (unreleased && hasContent(unreleased.markdown)) {
     report(
       unreleased.line,
       `\`## ${unreleased.heading}\` still has entries. Move them under the release being made:\n\n  ${heading}`,
@@ -56,4 +57,40 @@ function missingEntriesHint(release: Release, options: ParseOptions): string {
     return '; write them as a list under the section type';
   }
   return '';
+}
+
+/** Whether `markdown` has more than blank lines and HTML comments, such as a
+ * `<!-- add entries here -->` left under Unreleased, which GitHub does not show. */
+function hasContent(markdown: string): boolean {
+  return blocks(markdown).some(
+    ({ token }) => token.type !== 'space' && !(token.type === 'html' && onlyComments(token.raw)),
+  );
+}
+
+/** Scans forward only: a regular expression would search the rest of the text
+ * for `-->` again from every `<!--` of a comment that is never closed. */
+function onlyComments(html: string): boolean {
+  let position = 0;
+  for (;;) {
+    const start = html.indexOf('<!--', position);
+    if (html.slice(position, start === -1 ? undefined : start).trim() !== '') {
+      return false;
+    }
+    if (start === -1) {
+      return true;
+    }
+    // from the second `-`: `<!-->` and `<!--->` are whole, empty comments
+    const end = html.indexOf('-->', start + 2);
+    if (end === -1) {
+      return false;
+    }
+    position = end + 3;
+  }
+}
+
+/** The local date as `YYYY-MM-DD`, without locale data, which Node builds with
+ * reduced ICU lack: there, `toLocaleDateString('sv-SE')` gives another format. */
+function today(): string {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 }

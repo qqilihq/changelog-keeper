@@ -84,6 +84,16 @@ describe('link references', () => {
     );
   });
 
+  it('accept a repository that only speaks HTTP', () => {
+    const gitea = 'http://gitea.internal/owner/repo';
+    const links = validLinks.map((link) => link.replace(repo, gitea));
+    assert.deepEqual(problems(changelog(links), `${gitea}.git`), []);
+  });
+
+  it('are checked against package.json without the user name in its repository URL', () => {
+    assert.deepEqual(problems(changelog(validLinks), 'https://someone@github.com/owner/repo.git'), []);
+  });
+
   it('report links into another repository than package.json names', () => {
     assert.equal(problems(changelog(validLinks), 'https://github.com/someone/else').length, 3);
   });
@@ -106,6 +116,45 @@ describe('link references', () => {
     const broken = [links[0] ?? '', `[1.1.0]: ${gitlab}/-/compare/version-1.0.0...v1.1.0`, links[2] ?? ''];
     assert.match(problems(changelog(broken))[0]?.[2] ?? '', /compare\/version-1\.0\.0\.\.\.version-1\.1\.0$/);
   });
+
+  /** Bitbucket compares `A%0DB`, newest first, and links tags under `src/`. */
+  describe('on other hosts', () => {
+    const bitbucket = 'https://bitbucket.org/owner/repo';
+    const links = [
+      `[unreleased]: ${bitbucket}/branches/compare/HEAD%0Dv1.1.0`,
+      `[1.1.0]: ${bitbucket}/branches/compare/v1.1.0%0Dv1.0.0`,
+      `[1.0.0]: ${bitbucket}/src/v1.0.0`,
+    ];
+
+    it('accept any URL', () => {
+      assert.deepEqual(problems(changelog(links)), []);
+      assert.deepEqual(problems(changelog(links), 'bitbucket:owner/repo'), []);
+    });
+
+    it('still need a definition for every bracketed version, without suggesting one', () => {
+      assert.deepEqual(problems(changelog(links.slice(0, 2)), 'bitbucket:owner/repo'), [
+        [15, 'link', '`[1.0.0]` has no link reference, so it renders as literal brackets.'],
+      ]);
+    });
+
+    it('are checked against a GitHub repository package.json names', () => {
+      const [problem] = problems(changelog(links), repo);
+      assert.match(problem?.[2] ?? '', /should read:\n\n {2}\[unreleased\]: https:\/\/github\.com\/owner\/repo\//);
+    });
+
+    /** Bitbucket's and Azure DevOps' HTTPS clone URLs carry a user name. */
+    it('accept any URL with a repository on such a host, whatever its user name', () => {
+      assert.deepEqual(problems(changelog(links), 'git+https://gitlab-user@bitbucket.org/owner/repo.git'), []);
+    });
+
+    it('are checked against a GitLab repository package.json names, in its URL scheme', () => {
+      const [problem] = problems(changelog(links), 'git@gitlab.example.com:group/project.git');
+      assert.match(
+        problem?.[2] ?? '',
+        /should read:\n\n {2}\[unreleased\]: https:\/\/gitlab\.example\.com\/group\/project\/-\/compare\/v1\.1\.0\.\.\.HEAD$/,
+      );
+    });
+  });
 });
 
 describe('normalizeRepository', () => {
@@ -122,5 +171,9 @@ describe('normalizeRepository', () => {
       assert.equal(normalizeRepository(form), repo, form);
     }
     assert.equal(normalizeRepository('gitlab:group/project'), 'https://gitlab.com/group/project');
+    assert.equal(normalizeRepository('git+https://someone@github.com/owner/repo.git'), repo);
+    assert.equal(normalizeRepository('https://user@bitbucket.org/owner/repo.git'), 'https://bitbucket.org/owner/repo');
+    // a server that only speaks HTTP, e.g. a Gitea on the local network, keeps it
+    assert.equal(normalizeRepository('http://user@gitea.internal/owner/repo.git'), 'http://gitea.internal/owner/repo');
   });
 });
