@@ -1,3 +1,4 @@
+import { blocks } from './blocks.ts';
 import { CHANGE_TYPES, parse, type Diagnostic, type ParseOptions, type Release } from './parse.ts';
 
 export interface VerifyOptions extends ParseOptions {
@@ -21,7 +22,7 @@ export function verify(markdown: string, options: VerifyOptions): Diagnostic[] {
   const heading = `## ${usesLinks ? `[${version}]` : version} - ${new Date().toLocaleDateString('sv-SE')}`;
 
   const unreleased = releases.find((release) => release.unreleased);
-  if (unreleased && unreleased.markdown !== '') {
+  if (unreleased && hasContent(unreleased.markdown)) {
     report(
       unreleased.line,
       `\`## ${unreleased.heading}\` still has entries. Move them under the release being made:\n\n  ${heading}`,
@@ -56,4 +57,13 @@ function missingEntriesHint(release: Release, options: ParseOptions): string {
     return '; write them as a list under the section type';
   }
   return '';
+}
+
+/** Whether `markdown` has more than blank lines and HTML comments, such as a
+ * `<!-- add entries here -->` left under Unreleased, which GitHub does not show. */
+function hasContent(markdown: string): boolean {
+  return blocks(markdown).some(
+    ({ token }) =>
+      token.type !== 'space' && !(token.type === 'html' && token.raw.replace(/<!--[\s\S]*?-->/g, '').trim() === ''),
+  );
 }

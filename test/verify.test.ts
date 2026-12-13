@@ -41,6 +41,21 @@ describe('verify', () => {
     ]);
   });
 
+  it('ignores HTML comments under Unreleased', () => {
+    const commented = promoted.replace(
+      '## Unreleased\n',
+      '## Unreleased\n\n<!-- add entries here -->\n\n<!--\n### Fixed\n-->\n',
+    );
+    assert.deepEqual(problems(commented, '1.1.0'), []);
+  });
+
+  it('reports text next to an HTML comment under Unreleased', () => {
+    const pending = promoted.replace('## Unreleased\n', '## Unreleased\n\n<!-- add entries here --> TBD\n');
+    assert.deepEqual(problems(pending, '1.1.0'), [
+      [3, `\`## Unreleased\` still has entries. Move them under the release being made:\n\n  ## 1.1.0 - ${today}`],
+    ]);
+  });
+
   it('reports a missing section, with the heading to write', () => {
     assert.deepEqual(problems(promoted, '1.2.0'), [
       [3, `There is no section for 1.2.0. Add one:\n\n  ## 1.2.0 - ${today}`],
