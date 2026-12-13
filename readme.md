@@ -75,7 +75,8 @@ The link definitions the section uses are appended, so its links work on their o
 Link references are optional. A file that uses them uses them for every release except possibly the oldest, as in
 Keep a Changelog's own example. Brackets without a definition render as literal brackets. The repository is taken from
 `package.json` or `--repository`; without either, the links only have to agree with each other. GitHub and GitLab
-URLs are both understood.
+URLs are both understood, as are those of hosts that write them the same way, such as Gitea. Links on other hosts, such
+as Bitbucket, are only checked for being there.
 
 Keep a Changelog names six section types and leaves open whether there may be others. To accept a different set, list
 all of them with `--section-types`, comma-separated, or with `sectionTypes` in the library: add one, e.g. `Info`, leave

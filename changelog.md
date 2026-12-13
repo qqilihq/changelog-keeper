@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `verify` reports a release with text but no entries, e.g. only `TBD`, with or without a section type, instead of passing it
+- Link references to hosts other than GitHub and GitLab, such as Bitbucket, are only checked for being there, instead of each being reported as a `link` error, or, with the repository on such a host, compared with GitHub-style URLs
 
 ## 0.1.0-beta.3 - 2026-11-18
 

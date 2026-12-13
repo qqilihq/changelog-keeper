@@ -106,6 +106,40 @@ describe('link references', () => {
     const broken = [links[0] ?? '', `[1.1.0]: ${gitlab}/-/compare/version-1.0.0...v1.1.0`, links[2] ?? ''];
     assert.match(problems(changelog(broken))[0]?.[2] ?? '', /compare\/version-1\.0\.0\.\.\.version-1\.1\.0$/);
   });
+
+  /** Bitbucket compares `A%0DB`, newest first, and links tags under `src/`. */
+  describe('on other hosts', () => {
+    const bitbucket = 'https://bitbucket.org/owner/repo';
+    const links = [
+      `[unreleased]: ${bitbucket}/branches/compare/HEAD%0Dv1.1.0`,
+      `[1.1.0]: ${bitbucket}/branches/compare/v1.1.0%0Dv1.0.0`,
+      `[1.0.0]: ${bitbucket}/src/v1.0.0`,
+    ];
+
+    it('accept any URL', () => {
+      assert.deepEqual(problems(changelog(links)), []);
+      assert.deepEqual(problems(changelog(links), 'bitbucket:owner/repo'), []);
+    });
+
+    it('still need a definition for every bracketed version, without suggesting one', () => {
+      assert.deepEqual(problems(changelog(links.slice(0, 2)), 'bitbucket:owner/repo'), [
+        [15, 'link', '`[1.0.0]` has no link reference, so it renders as literal brackets.'],
+      ]);
+    });
+
+    it('are checked against a GitHub repository package.json names', () => {
+      const [problem] = problems(changelog(links), repo);
+      assert.match(problem?.[2] ?? '', /should read:\n\n {2}\[unreleased\]: https:\/\/github\.com\/owner\/repo\//);
+    });
+
+    it('are checked against a GitLab repository package.json names, in its URL scheme', () => {
+      const [problem] = problems(changelog(links), 'git@gitlab.example.com:group/project.git');
+      assert.match(
+        problem?.[2] ?? '',
+        /should read:\n\n {2}\[unreleased\]: https:\/\/gitlab\.example\.com\/group\/project\/-\/compare\/v1\.1\.0\.\.\.HEAD$/,
+      );
+    });
+  });
 });
 
 describe('normalizeRepository', () => {
