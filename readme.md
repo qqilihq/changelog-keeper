@@ -37,13 +37,14 @@ changelogs from untrusted pull requests, give the job a timeout.
 {
   "scripts": {
     "preversion": "changelog-keeper lint",
-    "version": "changelog-keeper verify || (git checkout -- package.json && exit 1)"
+    "version": "changelog-keeper verify || (git checkout -- \"package*.json\" && exit 1)"
   }
 }
 ```
 
 `version` runs after the version in `package.json` has been bumped, which is the only point at which it is known.
-pnpm does not undo the bump when the script fails, hence the `git checkout`.
+Neither npm nor pnpm undoes the bump when the script fails, hence the `git checkout`. npm bumps `package-lock.json`
+too, which the quoted pattern restores along with `package.json`.
 
 ### Release notes
 
