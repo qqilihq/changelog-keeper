@@ -90,9 +90,14 @@ function main(args: string[]): number {
     return 2;
   }
 
-  const file = values.file ?? findChangelog();
+  const candidates = values.file === undefined ? findChangelogs() : [values.file];
+  const [file] = candidates;
   if (file === undefined) {
     err('There is no changelog.md in this directory; name the file with --file.\n');
+    return 2;
+  }
+  if (candidates.length > 1) {
+    err(`There are ${candidates.join(' and ')} in this directory; name the file with --file.\n`);
     return 2;
   }
   let markdown;
@@ -168,8 +173,13 @@ function printDiagnostics(file: string, diagnostics: Diagnostic[], success?: str
   return 0;
 }
 
-function findChangelog(): string | undefined {
-  return fs.readdirSync('.').find((name) => name.toLowerCase() === 'changelog.md');
+/** More than one on a case-sensitive file system, e.g. `changelog.md` and
+ * `CHANGELOG.md`; which comes first would be up to the directory order. */
+function findChangelogs(): string[] {
+  return fs
+    .readdirSync('.')
+    .filter((name) => name.toLowerCase() === 'changelog.md')
+    .sort();
 }
 
 /** From the package.json one level up, both from `lib/` and from `dist/`. */

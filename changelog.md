@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Link references to hosts other than GitHub and GitLab, such as Bitbucket, are only checked for being there, instead of each being reported as a `link` error, or, with the repository on such a host, compared with GitHub-style URLs
 - `verify` passes an Unreleased section that holds only HTML comments, e.g. `<!-- add entries here -->`, instead of reporting that it still has entries
 - `verify` suggests the release date as `YYYY-MM-DD` on Node builds without full locale data too
+- With both `changelog.md` and `CHANGELOG.md` in the directory, as a case-sensitive file system allows, the CLI asks for `--file` instead of taking whichever the directory lists first
 
 ## 0.1.0-beta.3 - 2026-11-18
 
