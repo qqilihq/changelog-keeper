@@ -19,7 +19,7 @@ export function verify(markdown: string, options: VerifyOptions): Diagnostic[] {
   const report = (line: number, message: string) => problems.push({ line, rule: 'release', message });
 
   const usesLinks = releases.some((release) => release.linked);
-  const heading = `## ${usesLinks ? `[${version}]` : version} - ${new Date().toLocaleDateString('sv-SE')}`;
+  const heading = `## ${usesLinks ? `[${version}]` : version} - ${today()}`;
 
   const unreleased = releases.find((release) => release.unreleased);
   if (unreleased && hasContent(unreleased.markdown)) {
@@ -66,4 +66,11 @@ function hasContent(markdown: string): boolean {
     ({ token }) =>
       token.type !== 'space' && !(token.type === 'html' && token.raw.replace(/<!--[\s\S]*?-->/g, '').trim() === ''),
   );
+}
+
+/** The local date as `YYYY-MM-DD`, without locale data, which Node builds with
+ * reduced ICU lack: there, `toLocaleDateString('sv-SE')` gives another format. */
+function today(): string {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 }

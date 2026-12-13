@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 import { verify } from '../lib/index.ts';
 
-const today = new Date().toLocaleDateString('sv-SE');
+/** The suggested release date is local, so the clock is set to just after
+ * midnight: in a time zone ahead of UTC, the UTC date is still the day before. */
+const today = '2026-03-04';
 
 const promoted = `# Changelog
 
@@ -26,6 +28,9 @@ function problems(markdown: string, version: string): [number, string][] {
 }
 
 describe('verify', () => {
+  before(() => mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 4, 0, 30) }));
+  after(() => mock.timers.reset());
+
   it('passes a changelog promoted to the version being released', () => {
     assert.deepEqual(problems(promoted, '1.1.0'), []);
   });
