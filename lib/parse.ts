@@ -3,8 +3,9 @@ import { blocks, type SourceLine } from './blocks.ts';
 import { checkLinks } from './links.ts';
 import { compareVersions, isValidVersion } from './version.ts';
 
-/** The section types https://keepachangelog.com defines, in its order. */
-export const CHANGE_TYPES = ['Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security'] as const;
+/** The section types https://keepachangelog.com defines, in its order. Frozen,
+ * as `parse` accepts them by default: to accept others, pass `sectionTypes`. */
+export const CHANGE_TYPES = Object.freeze(['Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security'] as const);
 
 export type Rule =
   | 'title'

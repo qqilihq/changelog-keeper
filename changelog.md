@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `verify` suggests the release date as `YYYY-MM-DD` on Node builds without full locale data too
 - A repository URL with a user name, as in Bitbucket's `https://user@bitbucket.org/owner/repo.git`, no longer makes every link reference fail: the user name is dropped, as the links on the web have none
 - With both `changelog.md` and `CHANGELOG.md` in the directory, as a case-sensitive file system allows, the CLI asks for `--file` instead of taking whichever the directory lists first
+- `CHANGE_TYPES` is frozen: changing it, which only JavaScript allowed, changed which section types `parse` accepts by default
 
 ## 0.1.0-beta.3 - 2026-11-18
 

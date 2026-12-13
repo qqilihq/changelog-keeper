@@ -382,6 +382,12 @@ describe('parse', () => {
           assert.deepEqual(problemsWith(valid, ['Changed', 'Fixed']), [[5, 'section-type']]);
         });
 
+        /** The type says `readonly`, but JavaScript callers do not see it. */
+        it('cannot be added to CHANGE_TYPES instead', () => {
+          assert.throws(() => (CHANGE_TYPES as unknown as string[]).push('Info'), TypeError);
+          assert.deepEqual(problems(info), [[5, 'section-type']]);
+        });
+
         it('are listed when a heading matches none', () => {
           assert.match(
             messageWith(valid.replace('Added', 'Breaking')),
