@@ -135,6 +135,10 @@ After a minor or patch update, such as from 1.2.0 to 1.3.0, a changelog that pas
 Other new rules are opt-in, such as `--section-order`. A rule that is on by default and can fail a changelog that
 follows Keep a Changelog, or a stricter rule, comes only with a major update, such as to 2.0.0.
 
+Support for a Node.js release line ends with a major update, after the line's end of life. The HTML that `renderer`
+returns can change in a minor update, as long as it renders the same Markdown, e.g. when a new version of marked writes
+it differently.
+
 When using changelog-keeper as a [library](#library), give a `switch` over a diagnostic's `rule` a `default`, as minor
 updates can add rules.
 
