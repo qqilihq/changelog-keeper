@@ -35,6 +35,8 @@ Exit status: 0 on success, 1 when the changelog has problems, 2 on usage errors 
 when the file cannot be read.
 `;
 
+const commands = ['lint', 'verify', 'extract', 'parse'] as const;
+
 const out = (text: string) => process.stdout.write(text);
 const err = (text: string) => process.stderr.write(text);
 
@@ -72,7 +74,7 @@ function main(args: string[]): number {
     err(usage);
     return 2;
   }
-  if (!['lint', 'verify', 'extract', 'parse'].includes(command)) {
+  if (!isCommand(command)) {
     err(`Unknown command: ${command}\n\n${usage}`);
     return 2;
   }
@@ -148,7 +150,7 @@ function main(args: string[]): number {
         return 0;
       }
 
-      default: {
+      case 'parse': {
         const changelog = parse(markdown, options);
         out(`${JSON.stringify(changelog, null, 2)}\n`);
         return printDiagnostics(file, changelog.diagnostics);
@@ -158,6 +160,10 @@ function main(args: string[]): number {
     err(`${file} could not be read as Markdown: ${(error as Error).message}\n`);
     return 2;
   }
+}
+
+function isCommand(command: string): command is (typeof commands)[number] {
+  return (commands as readonly string[]).includes(command);
 }
 
 function printDiagnostics(file: string, diagnostics: Diagnostic[], success?: string): number {
