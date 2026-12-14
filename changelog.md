@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-14
+
 ### Changed
 
 - `verify` takes the version as an argument, `verify 1.2.0`, like `extract`, instead of with `--version`
